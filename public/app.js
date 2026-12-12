@@ -731,6 +731,103 @@ function setupAnalyzeForm() {
 
   clearImageBtn.addEventListener('click', clearImage);
 
+  let pinController = null;
+
+  const setPinOnMap = (lat, lon, label) => {
+    if (pinController) {
+      pinController.setPin(lat, lon, label);
+    }
+  };
+
+  const mapContainer = document.getElementById('origin-map');
+  const pinFeedback = document.getElementById('pin-map-feedback');
+  const clearPinBtn = document.getElementById('clear-pin-btn');
+
+  if (mapContainer && pinFeedback && clearPinBtn) {
+    if (typeof window.L === 'undefined') {
+      mapContainer.textContent = 'Mapa interactivo no disponible sin conexión a Leaflet CDN.';
+      mapContainer.style.display = 'grid';
+      mapContainer.style.placeItems = 'center';
+      mapContainer.style.padding = '1rem';
+    } else {
+      const L = window.L;
+      const map = L.map(mapContainer).setView([4.6097, -74.0817], 12);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors',
+      }).addTo(map);
+
+      let marker = null;
+
+      const applyPinCoordinates = async (lat, lon, customLabel) => {
+        const coordText = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+        if (originInput) {
+          originInput.value = coordText;
+        }
+        clearPinBtn.hidden = false;
+        pinFeedback.textContent = customLabel
+          ? `Inicio fijado en: ${customLabel} (${coordText})`
+          : `Pin fijado en ${coordText}. Resolviendo dirección...`;
+
+        if (customLabel) return;
+
+        try {
+          const response = await fetch(
+            `/api/geo/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`,
+          );
+          const payload = await response.json();
+          if (response.ok && payload.status === 'ok' && payload.place?.displayName) {
+            pinFeedback.textContent = `Inicio fijado: ${payload.place.displayName} (${coordText})`;
+          } else {
+            pinFeedback.textContent = `Inicio fijado por coordenadas: ${coordText}`;
+          }
+        } catch {
+          pinFeedback.textContent = `Inicio fijado por coordenadas: ${coordText}`;
+        }
+      };
+
+      const placeOrMoveMarker = (lat, lon, panTo = false) => {
+        if (!marker) {
+          marker = L.marker([lat, lon], { draggable: true }).addTo(map);
+          marker.on('dragend', () => {
+            const pos = marker.getLatLng();
+            void applyPinCoordinates(pos.lat, pos.lng);
+          });
+        } else {
+          marker.setLatLng([lat, lon]);
+        }
+        if (panTo) {
+          map.setView([lat, lon], 14);
+        }
+      };
+
+      map.on('click', (event) => {
+        const { lat, lng } = event.latlng;
+        placeOrMoveMarker(lat, lng, false);
+        void applyPinCoordinates(lat, lng);
+      });
+
+      clearPinBtn.addEventListener('click', () => {
+        if (marker) {
+          map.removeLayer(marker);
+          marker = null;
+        }
+        if (originInput) {
+          originInput.value = '';
+        }
+        clearPinBtn.hidden = true;
+        pinFeedback.textContent = 'Haz clic en el mapa para fijar el punto de inicio en "Origen real".';
+      });
+
+      pinController = {
+        setPin: (lat, lon, label) => {
+          placeOrMoveMarker(lat, lon, true);
+          void applyPinCoordinates(lat, lon, label);
+        },
+      };
+    }
+  }
+
   if (useDeviceLocationBtn && locationInput && deviceLocationFeedback) {
     const fallbackToPublicIp = async (reasonPrefix) => {
       deviceLocationFeedback.textContent = `${reasonPrefix} Buscando ubicación aproximada por IP pública...`;
@@ -739,6 +836,7 @@ function setupAnalyzeForm() {
         const payload = await res.json();
         if (res.ok && payload.status === 'ok' && payload.place?.displayName) {
           locationInput.value = payload.place.displayName;
+          setPinOnMap(payload.place.lat, payload.place.lon, payload.place.displayName);
           deviceLocationFeedback.textContent = `Ubicación aproximada por IP pública: ${payload.place.displayName} (${payload.place.lat.toFixed(4)}, ${payload.place.lon.toFixed(4)}).`;
         } else {
           deviceLocationFeedback.textContent = `${reasonPrefix} Tampoco se pudo obtener ubicación por IP (${payload.error || 'error de red'}).`;
@@ -772,14 +870,17 @@ function setupAnalyzeForm() {
             const payload = await response.json();
             if (response.ok && payload.status === 'ok' && payload.place?.displayName) {
               locationInput.value = payload.place.displayName;
+              setPinOnMap(latitude, longitude, payload.place.displayName);
               deviceLocationFeedback.textContent = `Ubicación del dispositivo cargada (${latitude.toFixed(5)}, ${longitude.toFixed(5)}).`;
             } else {
               locationInput.value = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+              setPinOnMap(latitude, longitude);
               deviceLocationFeedback.textContent =
                 'Coordenadas cargadas (no se pudo resolver dirección exacta).';
             }
           } catch {
             locationInput.value = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+            setPinOnMap(latitude, longitude);
             deviceLocationFeedback.textContent =
               'Coordenadas cargadas en el campo de lugar.';
           } finally {

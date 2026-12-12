@@ -66,12 +66,25 @@ export async function runMobilityAgent(
   provider: AIProvider,
   input: MobilityAgentInput,
 ): Promise<MobilityAgentOutput> {
+  const originQuery = input.originQuery?.trim() || '';
+  const destinationQuery = input.destinationQuery?.trim() || '';
+  const locationQuery = input.locationQuery?.trim() || '';
+
+  const fallbackDesc =
+    originQuery && destinationQuery
+      ? `Calcular recorrido desde "${originQuery}" hasta "${destinationQuery}".`
+      : locationQuery
+        ? `Consultar servicios urbanos cerca de "${locationQuery}".`
+        : '(El usuario no escribió texto; analizar únicamente a partir de la imagen adjunta.)';
+
   const promptPayload = buildMobilityPromptPayload({
-    description:
-      input.description ||
-      '(El usuario no escribió texto; analizar únicamente a partir de la imagen adjunta.)',
+    description: input.description || fallbackDesc,
     hasImage: input.hasImage,
     imageName: input.imageName,
+    originQuery: originQuery || undefined,
+    destinationQuery: destinationQuery || undefined,
+    locationQuery: locationQuery || undefined,
+    routeProfile: input.routeProfile,
   });
 
   const rawJson = await provider.generateStructuredJson<Record<string, unknown>>({
@@ -84,9 +97,36 @@ export async function runMobilityAgent(
 
   const analysis = normalizeAnalysisResult(rawJson, input.hasImage);
 
-  const originQuery = input.originQuery?.trim() || '';
-  const destinationQuery = input.destinationQuery?.trim() || '';
-  const locationQuery = input.locationQuery?.trim() || '';
+  const hasOriginAnywhere = Boolean(
+    originQuery || locationQuery || analysis.mobilityProfile.originHint,
+  );
+  const requestsDisplacementOrNearby = Boolean(
+    destinationQuery ||
+      /\b(ir|llegar|ruta|recorrido|cerca|cercano|cercana|desplazar|moverme|como llego|cómo llego)\b/i.test(
+        input.description,
+      ),
+  );
+
+  if (
+    analysis.validationStatus === 'valid' &&
+    requestsDisplacementOrNearby &&
+    !hasOriginAnywhere
+  ) {
+    analysis.validationStatus = 'insufficient';
+    analysis.needsClarification = true;
+    analysis.issues = Array.from(
+      new Set([
+        ...analysis.issues,
+        'Falta el punto de origen o ubicación actual para calcular el recorrido o servicios cercanos.',
+      ]),
+    );
+    analysis.clarificationQuestions = Array.from(
+      new Set([
+        ...analysis.clarificationQuestions,
+        '¿Desde qué ubicación o punto de partida deseas iniciar? Puedes escribirlo, fijar un pin en el mapa o usar tu ubicación actual.',
+      ]),
+    );
+  }
 
   const isActionable = !analysis.needsClarification && analysis.validationStatus === 'valid';
   const wantsSaveItinerary = /\b(guardar|guarda|guardame|guárdame|itinerario|agenda|registrar)\b/i.test(

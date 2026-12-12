@@ -212,6 +212,11 @@ test('GeoService consulta Nominatim, calcula ruta OSRM y usa fallback Haversine 
   };
 
   const geoService = new GeoService({ fetchFn: mockFetch, minIntervalMs: 0 });
+  const pinOk = await geoService.searchLocation('4.60970, -74.08170');
+  assert.equal(pinOk.status, 'ok');
+  assert.equal(pinOk.results[0].lat, 4.6097);
+  assert.equal(pinOk.results[0].category, 'pinpoint');
+
   const searchOk = await geoService.searchLocation('Estación Origen');
   assert.equal(searchOk.status, 'ok');
   assert.equal(searchOk.results[0].lat, 4.6097);

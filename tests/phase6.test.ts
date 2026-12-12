@@ -193,3 +193,84 @@ test('Orquestador ejecuta ambos agentes y geo-services-agent degrada con gracia 
     },
   );
 });
+
+test('Agente 1 recibe origen y destino del mapa/formulario aunque no se escriban en el texto libre', async () => {
+  const capturedPrompts: string[] = [];
+  const captureProvider: AIProvider = {
+    name: 'capture',
+    model: 'gemini-3.5-flash-lite',
+    async generateStructuredJson<T>(input: AIInput): Promise<T> {
+      capturedPrompts.push(input.userPrompt);
+      return new OrchestratorStubAIProvider('valid').generateStructuredJson<T>(input);
+    },
+  };
+
+  await withTempPhase6Server({ aiProvider: captureProvider }, async (baseUrl) => {
+    const res = await fetch(`${baseUrl}/api/cases/analyze`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        description: 'Quiero ir en transporte público.',
+        originQuery: '4.60970, -74.08170',
+        destinationQuery: 'Hospital San Ignacio, Bogotá',
+        routeProfile: 'foot',
+      }),
+    });
+    assert.equal(res.status, 200);
+    assert.match(capturedPrompts[0], /Origen indicado en formulario\/mapa: 4\.60970, -74\.08170/);
+    assert.match(capturedPrompts[0], /Destino indicado en formulario\/mapa: Hospital San Ignacio, Bogotá/);
+  });
+});
+
+test('Agente 1 marca insufficient si se pide recorrido o destino sin ningún punto de origen', async () => {
+  const noOriginProvider: AIProvider = {
+    name: 'no-origin-stub',
+    model: 'gemini-3.5-flash-lite',
+    async generateStructuredJson<T>(): Promise<T> {
+      return {
+        validationStatus: 'valid',
+        needsClarification: false,
+        issues: [],
+        clarificationQuestions: [],
+        summary: 'Quiere ir al Hospital San Ignacio.',
+        mobilityProfile: {
+          originHint: '',
+          destinationOrService: 'Hospital San Ignacio',
+          serviceCategory: 'salud',
+          preferredModes: ['transporte_publico'],
+          accessibilityNeeds: [],
+          constraints: [],
+          urgency: 'media',
+        },
+        visualFindings: {
+          imageProvided: false,
+          detectedElements: [],
+          urbanContext: '',
+          textImageAlignment: 'not_applicable',
+          visualNotes: '',
+        },
+        preliminaryRecommendations: [],
+        nextQueriesForTools: [],
+        sourcesCited: [],
+      } as T;
+    },
+  };
+
+  await withTempPhase6Server({ aiProvider: noOriginProvider }, async (baseUrl) => {
+    const res = await fetch(`${baseUrl}/api/cases/analyze`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        description: 'Quiero llegar en bus.',
+        destinationQuery: 'Hospital San Ignacio, Bogotá',
+      }),
+    });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.status, 'needs_clarification');
+    assert.equal(body.analysis.validationStatus, 'insufficient');
+    assert.equal(body.analysis.needsClarification, true);
+    assert.equal(body.orchestration.flow, 'clarification_short_circuit');
+    assert.ok(body.analysis.clarificationQuestions.length > 0);
+  });
+});

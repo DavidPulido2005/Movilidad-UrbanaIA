@@ -166,7 +166,9 @@ export const MOBILITY_PROMPT_SPEC: PromptDesignSpec = {
     'Cuando uses datos de fragmentos RAG o de geolocalización, cita exactamente su fuente en sourcesCited.',
     'Clasifica validationStatus como "out_of_domain" si ni el texto ni la imagen tienen relación con movilidad, transporte, rutas o servicios urbanos.',
     'Clasifica validationStatus como "contradictory" si el texto se contradice consigo mismo (ej. pedir ir caminando 300 km en 10 minutos, o requerir accesibilidad en silla de ruedas y a la vez exigir subir escaleras o usar motocicleta sin adaptación) o si la imagen contradice directamente lo afirmado en el texto.',
-    'Clasifica validationStatus como "insufficient" si falta información mínima accionable (ej. no indica ni dónde está ni qué servicio o destino necesita, o el texto es demasiado vago y la imagen no aporta contexto suficiente).',
+    'Clasifica validationStatus como "insufficient" si falta el punto de origen/ubicación actual cuando el usuario solicita un desplazamiento, ruta o servicios cercanos (por ejemplo, si indicó destino pero no hay origen en el texto libre, ni en "Origen indicado en formulario/mapa", ni en "Lugar indicado en formulario/mapa", ni identificable en la imagen).',
+    'También clasifica validationStatus como "insufficient" si falta el destino o servicio requerido, o si el texto es demasiado vago para recomendar.',
+    'Si el usuario indicó origen, destino o lugar en los campos estructurados del formulario/mapa aunque no los haya repetido en el texto libre, considéralos parte válida de la solicitud.',
     'Siempre que validationStatus sea distinto de "valid", establece needsClarification en true, detalla los motivos en issues y formula preguntas concretas en clarificationQuestions.',
     'Si se adjunta una imagen, establece visualFindings.imageProvided en true y evalúa textImageAlignment ("consistent", "contradictory" o "unrelated"). Si no hay imagen, usa imageProvided en false y textImageAlignment en "not_applicable".',
   ],
@@ -185,6 +187,10 @@ export function buildMobilityPromptPayload(params: {
   description: string;
   hasImage: boolean;
   imageName?: string;
+  originQuery?: string;
+  destinationQuery?: string;
+  locationQuery?: string;
+  routeProfile?: string;
   ragContext?: string;
   geoContextSummary?: string;
   toolResultsSummary?: string;
@@ -204,11 +210,21 @@ export function buildMobilityPromptPayload(params: {
     ? `Imagen adjunta: Sí (${params.imageName ?? 'archivo sin nombre'}). Analiza su contenido visual junto con el texto.`
     : 'Imagen adjunta: No.';
 
+  const structuredLocations = [
+    params.originQuery ? `Origen indicado en formulario/mapa: ${params.originQuery}` : '',
+    params.destinationQuery ? `Destino indicado en formulario/mapa: ${params.destinationQuery}` : '',
+    params.locationQuery ? `Lugar indicado en formulario/mapa: ${params.locationQuery}` : '',
+    params.routeProfile ? `Modo de ruta seleccionado: ${params.routeProfile}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
   const sections = [
     'Analiza el siguiente caso de movilidad y localización de servicios urbanos:',
     `Descripción del usuario: """${params.description.trim()}"""`,
+    structuredLocations,
     imageContextLine,
-  ];
+  ].filter(Boolean);
 
   if (params.ragContext) {
     sections.push(`[FUENTES DOCUMENTALES PROPIAS (RAG)]\n${params.ragContext}`);

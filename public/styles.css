@@ -273,6 +273,15 @@ select:focus {
   object-fit: cover;
 }
 
+.map-box {
+  width: 100%;
+  height: 280px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  z-index: 1;
+}
+
 .analysis-output {
   margin-top: 1.25rem;
   padding-top: 1.1rem;

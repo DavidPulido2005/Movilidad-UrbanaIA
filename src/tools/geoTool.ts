@@ -109,6 +109,30 @@ export class GeoService {
       };
     }
 
+    const coordMatch = cleanQuery.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
+    if (coordMatch) {
+      const lat = Number(coordMatch[1]);
+      const lon = Number(coordMatch[2]);
+      if (Number.isFinite(lat) && Number.isFinite(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) {
+        return {
+          status: 'ok',
+          provider: 'nominatim',
+          query: cleanQuery,
+          results: [
+            {
+              displayName: `Punto en mapa (${lat.toFixed(5)}, ${lon.toFixed(5)})`,
+              lat,
+              lon,
+              category: 'pinpoint',
+              type: 'coordinates',
+              osmUrl: `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=16/${lat}/${lon}`,
+            },
+          ],
+          attribution: OSM_ATTRIBUTION,
+        };
+      }
+    }
+
     const cacheKey = `${cleanQuery.toLowerCase()}::${limit}`;
     const cached = this.searchCache.get(cacheKey);
     if (cached) {

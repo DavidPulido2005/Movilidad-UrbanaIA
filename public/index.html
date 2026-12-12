@@ -5,6 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Movilidad y Servicios Urbanos IA</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 
@@ -70,6 +71,15 @@
             </button>
           </div>
           <span id="device-location-feedback" class="muted"></span>
+        </div>
+
+        <div class="field">
+          <span>Mapa interactivo: haz clic o arrastra el pin para fijar el punto de inicio del recorrido</span>
+          <div id="origin-map" class="map-box"></div>
+          <div class="actions-row">
+            <span id="pin-map-feedback" class="muted">Haz clic en el mapa para fijar el punto de inicio en "Origen real".</span>
+            <button type="button" id="clear-pin-btn" class="btn-secondary" hidden>Quitar pin</button>
+          </div>
         </div>
 
         <div class="upload-row">
@@ -220,6 +230,7 @@
       </section>-->
   </main>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script type="module" src="./app.js"></script>
 </body>
 

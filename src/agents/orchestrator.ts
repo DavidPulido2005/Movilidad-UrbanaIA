@@ -95,9 +95,9 @@ export async function orchestrateCase(
   const originQuery = input.originQuery?.trim() || '';
   const destinationQuery = input.destinationQuery?.trim() || '';
 
-  if (!description && !hasImage) {
+  if (!description && !hasImage && !(originQuery && destinationQuery) && !locationQuery) {
     throw new InputValidationError(
-      'Debes ingresar una descripción textual o adjuntar una imagen relacionada con el caso.',
+      'Debes ingresar una descripción textual, adjuntar una imagen o indicar ubicaciones de origen/destino.',
     );
   }
 
@@ -225,9 +225,15 @@ export async function orchestrateCase(
     const synthesisPrompt = buildMobilityPromptPayload({
       description:
         description ||
-        '(El usuario no escribió texto; analizar únicamente a partir de la imagen adjunta.)',
+        (originQuery && destinationQuery
+          ? `Calcular recorrido desde "${originQuery}" hasta "${destinationQuery}".`
+          : '(El usuario no escribió texto; analizar únicamente a partir de la imagen adjunta.)'),
       hasImage,
       imageName: input.imageName,
+      originQuery: originQuery || undefined,
+      destinationQuery: destinationQuery || undefined,
+      locationQuery: locationQuery || undefined,
+      routeProfile: input.routeProfile,
       ragContext: buildRagContextBlock(agent2.ragSources),
       geoContextSummary: geoContextSummary || undefined,
       toolResultsSummary: toolResultsSummary || undefined,
