@@ -1,0 +1,11 @@
+id,nombre,categoria,zona,horario,accesibilidad,notas
+srv-001,Estación Central Metro,transporte,Centro,05:00-23:30,si,Conexión con líneas troncales, ascensor operativo y cicloparqueadero gratuito
+srv-002,Centro de Salud Urbano Norte,salud,Norte,07:00-19:00,si,Atención primaria, urgencias leves y rampa de acceso en puerta principal
+srv-003,Punto de Atención Ciudadana Centro,tramites,Centro,08:00-17:00,si,Trámites municipales, certificados y ventanilla preferencial para movilidad reducida
+srv-004,Terminal Intermodal Sur,transporte,Sur,04:30-23:45,si,Buses alimentadores y troncales, pisos podotáctiles y baños adaptados
+srv-005,Hospital General Metropolitano,salud,Centro-Occidente,00:00-24:00,si,Urgencias 24 horas, ingreso vehicular y peatonal sin escalones
+srv-006,Casa de la Cultura y Biblioteca Distrital,cultura,Centro,09:00-20:00,si,Acceso con ascensor, préstamo bibliotecario y wifi público
+srv-007,Estación Ciclovía Parque Lineal,transporte,Oriente,06:00-21:00,parcial,Alquiler de bicicletas públicas y taller básico; sendero plano
+srv-008,Centro de Rehabilitación y Ortopedia Este,salud,Oriente,07:30-18:00,si,Terapia física, rampa continua y parada de bus accesible a 80 metros
+srv-009,Oficina de Movilidad y Licencias,tramites,Norte,08:00-16:30,si,Renovación de tarjetas de transporte preferencial y permisos de estacionamiento
+srv-010,Mercado Municipal La Plaza,comercio,Centro-Sur,06:00-18:00,parcial,Pasillos principales amplios; entrada lateral oeste cuenta con rampa

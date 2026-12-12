@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Movilidad y Servicios Urbanos IA</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+
+<body>
+  <main class="container">
+    <nav class="top-nav">
+      <a href="./index.html" class="nav-link active">Asistente principal</a>
+      <a href="./apis.html" class="nav-link">Catálogo de APIs (GET / POST / Save)</a>
+    </nav>
+
+    <section class="card">
+      <h2>Análisis multimodal con RAG y geolocalización</h2>
+      <p class="subtitle">
+        El sistema recupera fragmentos relevantes de tus fuentes propias antes de consultar a Gemini y,
+        si indicas ubicaciones, agrega datos geográficos reales de OpenStreetMap.
+      </p>
+
+      <div class="presets">
+        <span class="presets-label">Ejemplos rápidos:</span>
+        <button type="button" class="btn-secondary" data-preset="valid">Caso válido (RAG)</button>
+        <button type="button" class="btn-secondary" data-preset="insufficient">Insuficiente</button>
+        <button type="button" class="btn-secondary" data-preset="contradictory">Contradictorio</button>
+        <button type="button" class="btn-secondary" data-preset="out_of_domain">Ajeno al caso</button>
+      </div>
+
+      <form id="analyze-form" class="form-stack">
+        <label class="field">
+          <span>Descripción textual de tu necesidad de movilidad o servicio</span>
+          <textarea id="description-input" rows="4"
+            placeholder="Ej.: Estoy frente a la Estación Central con mi madre en silla de ruedas y necesitamos ir a un centro de salud con rampa después de las 19:00."></textarea>
+        </label>
+
+        <div class="grid-three">
+          <label class="field">
+            <span>Origen real (opcional, para ruta OSM)</span>
+            <input id="origin-input" type="text" placeholder="Ej.: Plaza de Bolívar, Bogotá" />
+          </label>
+          <label class="field">
+            <span>Destino real (opcional, para ruta OSM)</span>
+            <input id="destination-input" type="text" placeholder="Ej.: Hospital San Ignacio, Bogotá" />
+          </label>
+          <label class="field">
+            <span>Modo de ruta</span>
+            <select id="profile-input">
+              <option value="foot">A pie</option>
+              <option value="cycling">Bicicleta</option>
+              <option value="driving">Vehículo</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="field">
+          <label for="location-input">O lugar único a ubicar en mapa (si no indicas origen/destino)</label>
+          <div class="upload-row">
+            <input
+              id="location-input"
+              class="upload-field"
+              type="text"
+              placeholder="Ej.: Estación Central, Madrid"
+            />
+            <button type="button" id="use-device-location-btn" class="btn-secondary">
+              Usar mi ubicación actual
+            </button>
+          </div>
+          <span id="device-location-feedback" class="muted"></span>
+        </div>
+
+        <div class="upload-row">
+          <label class="field upload-field">
+            <span>Imagen relacionada (opcional: JPEG, PNG, WEBP, GIF)</span>
+            <input id="image-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" />
+          </label>
+          <button type="button" id="clear-image-btn" class="btn-secondary" hidden>Quitar imagen</button>
+        </div>
+
+        <div id="image-preview-wrap" class="preview-wrap" hidden>
+          <img id="image-preview" alt="Vista previa de la imagen adjunta" />
+          <span id="image-meta" class="muted"></span>
+        </div>
+
+        <div class="actions-row">
+          <button type="submit" id="analyze-btn" class="btn-primary">Analizar caso (Gemini + RAG + OSM)</button>
+          <span id="analyze-feedback" class="muted"></span>
+        </div>
+      </form>
+
+      <div id="analysis-output" class="analysis-output" hidden></div>
+    </section>
+
+    <section id="chat-section" class="card" hidden>
+      <h2>Chat contextual del caso (<span id="chat-case-id"></span>)</h2>
+      <p class="subtitle">
+        Haz preguntas posteriores sobre este caso. El asistente usa el historial, los datos del caso,
+        los fragmentos RAG y las herramientas sin presentar información no verificada como un hecho.
+      </p>
+      <div id="chat-messages" class="chat-thread"></div>
+      <form id="chat-form" class="search-bar">
+        <input id="chat-input" type="text"
+          placeholder="Ej.: ¿Ese centro atiende después de las 10 p.m.? ¿Qué fuentes lo confirman?" />
+        <button type="submit" id="chat-send-btn" class="btn-primary">Enviar</button>
+      </form>
+      <p id="chat-feedback" class="muted"></p>
+    </section>
+
+    <section class="card">
+      <h2>Fuentes propias, carga de documentos y prueba RAG</h2>
+      <p class="subtitle">
+        Carga archivos <code>.pdf</code>, <code>.txt</code> o <code>.csv</code> para incorporarlos inmediatamente como
+        fuente de conocimiento.
+      </p>
+
+      <div class="grid-two">
+        <div class="mini-card">
+          <h4>Documentos cargados</h4>
+          <ul id="knowledge-list" class="list"></ul>
+        </div>
+
+        <form id="upload-doc-form" class="mini-card form-stack">
+          <h4>Cargar nuevo documento (PDF, TXT o CSV)</h4>
+          <input id="doc-file-input" type="file" accept=".pdf,.txt,.csv,application/pdf,text/plain,text/csv" />
+          <div class="actions-row">
+            <button type="submit" id="upload-doc-btn" class="btn-primary">Subir e indexar</button>
+            <span id="upload-doc-feedback" class="muted"></span>
+          </div>
+        </form>
+      </div>
+
+      <form id="rag-search-form" class="search-bar">
+        <input id="rag-query-input" type="text"
+          placeholder="Probar recuperación RAG (ej.: silla de ruedas rampa urgencias 24 horas)" />
+        <button type="submit" class="btn-secondary">Buscar en RAG</button>
+      </form>
+      <div id="rag-search-output" class="stack-sm" hidden></div>
+    </section>
+
+    <section class="card">
+      <h2>Servicio externo de mapas y geolocalización (OpenStreetMap)</h2>
+      <p class="subtitle">
+        Consulta coordenadas y puntos de interés vía Nominatim (límite: ~1 req/seg) y calcula rutas con OSRM /
+        Haversine.
+      </p>
+
+      <form id="geo-search-form" class="search-bar">
+        <input id="geo-query-input" type="text"
+          placeholder="Buscar lugar o servicio en OpenStreetMap (ej.: Hospital San José, Bogotá)" />
+        <button type="submit" class="btn-secondary">Buscar ubicación</button>
+      </form>
+      <div id="geo-search-output" class="stack-sm" hidden></div>
+    </section>
+
+    <section class="card">
+      <h2>Herramientas registradas e itinerarios guardados (verificables)</h2>
+      <p class="subtitle">
+        Catálogo de herramientas disponibles para los agentes y registro real de itinerarios confirmados.
+      </p>
+      <div class="grid-two">
+        <div class="mini-card">
+          <h4>Herramientas disponibles (<code>/api/tools</code>)</h4>
+          <ul id="tools-list" class="list"></ul>
+        </div>
+        <div class="mini-card">
+          <h4>Itinerarios guardados (<code>/api/itineraries</code>)</h4>
+          <div id="itineraries-list" class="stack-sm"></div>
+        </div>
+      </div>
+    </section>
+
+
+
+    <section class="card">
+      <h2>Agentes especializados y orquestador</h2>
+      <p class="subtitle">
+        Especificación viva desde <code>/api/agents</code>: objetivos, entradas, herramientas y decisiones.
+      </p>
+      <div id="agents-spec-view" class="stack-sm">Cargando especificación de agentes...</div>
+    </section>
+
+    <section class="card">
+      <h2>Historial de casos persistidos (<code>/api/cases</code>)</h2>
+      <p class="subtitle">
+        Los casos, análisis, chats, acciones y trazas se guardan en disco para recuperarse tras reiniciar la aplicación.
+      </p>
+      <div id="cases-history-list" class="stack-sm">Cargando historial...</div>
+    </section>
+
+    <!--<section class="card">
+        <details>
+          <summary class="summary-toggle">Ver diseño de prompts (Instrucciones, Contexto, Restricciones y Formato JSON)</summary>
+          <div id="prompt-spec-view" class="prompt-spec-view">Cargando especificación...</div>
+        </details>
+      </section>-->
+
+    <!--section class="card">
+        <details>
+          <summary class="summary-toggle">Fase 1-3: Alcance, usuarios y arquitectura realmente implementada (8 capas)</summary>
+          <div class="arch-details-body">
+            <div class="grid-two">
+              <div>
+                <h3>Dentro del alcance</h3>
+                <ul id="scope-in" class="list"></ul>
+              </div>
+              <div>
+                <h3>Fuera del alcance</h3>
+                <ul id="scope-out" class="list muted"></ul>
+              </div>
+            </div>
+            <h3>Perfiles de usuario</h3>
+            <div id="users-list" class="users-grid"></div>
+            <h3>Capas de la arquitectura</h3>
+            <div id="architecture-grid" class="arch-grid"></div>
+          </div>
+        </details>
+      </section>-->
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Catálogo de APIs · Movilidad y Servicios Urbanos IA</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <nav class="top-nav">
+        <a href="./index.html" class="nav-link">Asistente principal</a>
+        <a href="./apis.html" class="nav-link active">Catálogo de APIs (GET / POST / Save)</a>
+      </nav>
+
+      <header class="hero">
+        <span class="badge">Documentación Viva de APIs · Fases 1–5</span>
+        <h1>APIs Internas y Externas del Proyecto</h1>
+        <p>
+          Vista generada en vivo desde <code>GET /api/endpoints</code> con el método HTTP, tipo de operación
+          (consulta, análisis IA, carga, guardado con confirmación y chat) y ejemplos de uso.
+        </p>
+      </header>
+
+      <section class="card">
+        <div id="api-summary" class="users-grid"></div>
+      </section>
+
+      <section class="card">
+        <h2>Endpoints internos del backend</h2>
+        <div class="presets">
+          <span class="presets-label">Filtrar por tipo:</span>
+          <button type="button" class="btn-secondary" data-filter="all">Todos</button>
+          <button type="button" class="btn-secondary" data-filter="GET">Solo GET</button>
+          <button type="button" class="btn-secondary" data-filter="POST">Solo POST</button>
+          <button type="button" class="btn-secondary" data-filter="save">Guardado / Confirmación</button>
+          <button type="button" class="btn-secondary" data-filter="ai">IA / Chat</button>
+        </div>
+        <div id="internal-apis-list" class="stack-sm">Cargando catálogo desde <code>/api/endpoints</code>...</div>
+      </section>
+
+      <section class="card">
+        <h2>APIs y servicios externos integrados</h2>
+        <div id="external-apis-list" class="users-grid"></div>
+      </section>
+    </main>
+
+    <script type="module" src="./apis.js"></script>
+  </body>
+</html>

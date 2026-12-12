@@ -1,0 +1,23 @@
+{
+  "name": "movilidad-urbana-ia",
+  "version": "0.1.0",
+  "description": "Sistema de IA generativa, prompts y análisis multimodal para movilidad y localización de servicios urbanos",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.ts",
+    "start": "node src/server.ts",
+    "check": "tsc --noEmit",
+    "test": "node --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@google/genai": "^3.8.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "unpdf": "^3.0.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.3"
+  }
+}
