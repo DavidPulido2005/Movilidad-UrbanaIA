@@ -1,6 +1,13 @@
-# Movilidad y Localización de Servicios Urbanos — IA
+## Caso elegido: Movilidad y localización de servicios urbanos
 
-Asistente web inteligente basado en IA generativa, ingeniería de prompts y análisis multimodal (texto e imagen) para analizar necesidades de desplazamiento urbano y recomendar rutas o servicios cercanos. Combina fuentes documentales propias (RAG sobre CSV, TXT y PDF), mapas reales de OpenStreetMap, orquestación multi-agente, chat contextual y acciones verificables con confirmación del usuario.
+El proyecto resuelve el análisis de necesidades de desplazamiento y acceso a servicios urbanos (transporte, salud, trámites municipales, accesibilidad y comercio) integrando **3 tipos de IA**:
+
+1. **IA Generativa:** produce resúmenes, recomendaciones accionables, respuestas en chat contextual y preguntas de aclaración basadas en evidencia real (RAG + mapas), evitando inventar datos no verificados.
+2. **Ingeniería de Prompts:** separa explícitamente **instrucciones**, **contexto**, **restricciones** y **esquema JSON estricto** (`MOBILITY_PROMPT_SPEC` y `CHAT_RESPONSE_JSON_SCHEMA` en `src/ai/prompts.ts` y `src/ai/chat.ts`) para detectar entradas insuficientes, contradictorias o fuera de dominio.
+3. **Análisis Multimodal:** procesa conjuntamente texto libre, ubicaciones del mapa/formulario e imágenes adjuntas (`JPEG`, `PNG`, `WEBP`, `GIF` de calles, paraderos, señales o rampas) evaluando la coherencia entre texto e imagen (`visualFindings`).
+
+**Usuarios objetivo:** ciudadanos o visitantes generales, personas con movilidad reducida (priorización de rampas, ascensores y rutas accesibles) y operadores o analistas urbanos (carga de documentos propios y auditoría de trazabilidad).
+
 
 ---
 
@@ -82,17 +89,7 @@ Antes de ejecutar la aplicación, copia `.env.example` a `.env` (archivo ignorad
 
 ---
 
-## Caso elegido: Movilidad y localización de servicios urbanos
 
-El proyecto resuelve el análisis de necesidades de desplazamiento y acceso a servicios urbanos (transporte, salud, trámites municipales, accesibilidad y comercio) integrando **3 tipos de IA**:
-
-1. **IA Generativa:** produce resúmenes, recomendaciones accionables, respuestas en chat contextual y preguntas de aclaración basadas en evidencia real (RAG + mapas), evitando inventar datos no verificados.
-2. **Ingeniería de Prompts:** separa explícitamente **instrucciones**, **contexto**, **restricciones** y **esquema JSON estricto** (`MOBILITY_PROMPT_SPEC` y `CHAT_RESPONSE_JSON_SCHEMA` en `src/ai/prompts.ts` y `src/ai/chat.ts`) para detectar entradas insuficientes, contradictorias o fuera de dominio.
-3. **Análisis Multimodal:** procesa conjuntamente texto libre, ubicaciones del mapa/formulario e imágenes adjuntas (`JPEG`, `PNG`, `WEBP`, `GIF` de calles, paraderos, señales o rampas) evaluando la coherencia entre texto e imagen (`visualFindings`).
-
-**Usuarios objetivo:** ciudadanos o visitantes generales, personas con movilidad reducida (priorización de rampas, ascensores y rutas accesibles) y operadores o analistas urbanos (carga de documentos propios y auditoría de trazabilidad).
-
----
 
 ## Tecnología utilizada
 
